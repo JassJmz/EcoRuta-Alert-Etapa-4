@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EcoRuta Alert — Durango, México</title>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+
+  <!-- App styles -->
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="app-enter">
+
+  <!-- ============================================================
+       SPLASH SCREEN — primera pantalla de bienvenida
+       ============================================================ -->
+  <div id="splash" class="splash" role="dialog" aria-modal="true" aria-label="Bienvenida a EcoRuta Alert">
+    <div class="splash-inner">
+      <div class="splash-logo-row">
+        <svg class="splash-logo-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 16V7a1 1 0 0 1 1-1h9v10"/><path d="M13 10h4l3 4v2h-7"/>
+          <circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>
+          <path d="M7 9.5l1.5 1.5L11 8.5"/>
+        </svg>
+        <span class="splash-logo-text">EcoRuta<span class="splash-logo-accent">Alert</span></span>
+      </div>
+      <p class="splash-tagline">Sistema de Monitoreo Inteligente de Recolección de Residuos</p>
+      <p class="splash-loc">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="10" r="3"/><path d="M12 2a8 8 0 0 0-8 8c0 6 8 12 8 12s8-6 8-12a8 8 0 0 0-8-8z"/></svg>
+        Guadalupe Victoria, Durango · México
+      </p>
+      <div class="splash-metrics">
+        <div class="splash-metric">
+          <span class="splash-num" id="sp-rutas">0</span>
+          <span class="splash-mlabel">Rutas<br>Monitoreadas</span>
+        </div>
+        <div class="splash-sep"></div>
+        <div class="splash-metric">
+          <span class="splash-num" id="sp-paradas">0</span>
+          <span class="splash-mlabel">Puntos de<br>Recolección</span>
+        </div>
+        <div class="splash-sep"></div>
+        <div class="splash-metric">
+          <span class="splash-num" id="sp-km">0</span>
+          <span class="splash-mlabel">km<br>Cubiertos</span>
+        </div>
+      </div>
+      <div class="splash-ods-row">
+        <span class="splash-ods-pip" data-ods="11">ODS 11</span>
+        <span class="splash-ods-pip" data-ods="12">ODS 12</span>
+        <span class="splash-ods-pip" data-ods="13">ODS 13</span>
+      </div>
+      <button id="splash-enter" class="splash-btn" type="button">
+        Entrar al sistema
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+      </button>
+      <p class="splash-auto-txt">Iniciando automáticamente en <span id="splash-countdown">5</span>s</p>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       NAVBAR (fixed top)
+       ============================================================ -->
+  <header class="navbar">
+    <div class="nav-left">
+      <svg class="logo-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M3 16V7a1 1 0 0 1 1-1h9v10" />
+        <path d="M13 10h4l3 4v2h-7" />
+        <circle cx="7" cy="18" r="2" />
+        <circle cx="17" cy="18" r="2" />
+        <path d="M7 9.5l1.5 1.5L11 8.5" />
+      </svg>
+      <span class="logo-text">EcoRuta<span class="logo-accent">Alert</span></span>
+      <span class="logo-divider"></span>
+      <span class="logo-locale">DURANGO · MX</span>
+    </div>
+
+    <nav class="nav-right">
+      <span class="status-badge" title="Sistema en línea">
+        <span class="pulse-dot"></span>
+        <span>Sistema Activo</span>
+      </span>
+      <span class="ods-nav-badge" title="Alineado con Objetivos de Desarrollo Sostenible 11 · 12 · 13">
+        <span class="ods-pip" data-ods="11">11</span>
+        <span class="ods-pip" data-ods="12">12</span>
+        <span class="ods-pip" data-ods="13">13</span>
+      </span>
+      <div class="dropdown-wrap">
+        <button class="btn-ghost" type="button" id="btn-routes" aria-haspopup="true" aria-expanded="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 20l-5.447-2.724A2 2 0 0 1 2 15.382V5.618a1 1 0 0 1 1.447-.894L9 7"/><path d="M9 7l6 3"/><path d="M15 4l5.553 2.276A2 2 0 0 1 22 8.118v9.764a1 1 0 0 1-1.447.894L15 17"/><path d="M9 7v13"/><path d="M15 4v13"/></svg>
+          Ver Rutas
+          <svg class="caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <div class="dropdown" id="routes-dropdown" role="menu" aria-hidden="true"></div>
+      </div>
+      <button class="btn-ghost btn-mi-parada" type="button" id="btn-parada">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="10" r="3"/><path d="M12 2a8 8 0 0 0-8 8c0 6 8 12 8 12s8-6 8-12a8 8 0 0 0-8-8z"/></svg>
+        Mi Parada
+      </button>
+      <button class="btn-ghost btn-eco" type="button" id="btn-sust">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
+        Sustentabilidad
+      </button>
+      <button class="btn-ghost" type="button" id="btn-admin">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        Panel Admin
+      </button>
+    </nav>
+  </header>
+
+  <!-- Mobile drawer toggle -->
+  <button id="drawer-toggle" class="drawer-toggle" type="button" aria-label="Abrir panel">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+    <span>Panel</span>
+  </button>
+  <div id="drawer-overlay" class="drawer-overlay"></div>
+
+  <!-- ============================================================
+       MAIN GRID: SIDEBAR + MAP
+       ============================================================ -->
+  <main class="layout">
+
+    <!-- ====== SIDEBAR ====== -->
+    <aside id="sidebar" class="sidebar" aria-label="Panel de control">
+
+      <div class="sidebar-header">
+        <span class="sidebar-title">Panel de Control</span>
+        <span class="sidebar-tag">v2.4</span>
+      </div>
+
+      <!-- Bloque: Ruta Activa (collapsible) -->
+      <section class="block" data-collapsed="false" id="block-route">
+        <button class="block-header" type="button" data-toggle="block-route">
+          <span class="block-label">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="10" r="3"/><path d="M12 2a8 8 0 0 0-8 8c0 6 8 12 8 12s8-6 8-12a8 8 0 0 0-8-8z"/></svg>
+            Ruta Activa
+          </span>
+          <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <div class="block-body">
+          <div class="route-name" id="route-name">Centro Guadalupe Victoria</div>
+          <div class="route-grid">
+            <div class="route-cell">
+              <span class="cell-label">Paradas</span>
+              <span class="cell-value" id="route-stops">12</span>
+            </div>
+            <div class="route-cell">
+              <span class="cell-label">Inicio</span>
+              <span class="cell-value">07:00</span>
+            </div>
+            <div class="route-cell">
+              <span class="cell-label">ETA Fin</span>
+              <span class="cell-value" id="route-eta">14:35</span>
+            </div>
+            <div class="route-cell">
+              <span class="cell-label">Distrito</span>
+              <span class="cell-value">D-GV</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Bloque: Estado del Camión -->
+      <section class="block" data-collapsed="false" id="block-truck">
+        <button class="block-header" type="button" data-toggle="block-truck">
+          <span class="block-label">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 16V7a1 1 0 0 1 1-1h9v10"/><path d="M13 10h4l3 4v2h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg>
+            Estado del Camión
+          </span>
+          <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <div class="block-body">
+          <div class="truck-row">
+            <span class="cell-label">ID Unidad</span>
+            <span class="mono" id="truck-id">DGO-CR-218</span>
+          </div>
+          <div class="truck-row">
+            <span class="cell-label">Estado</span>
+            <span class="state-badge" id="truck-state" data-state="standby">En espera</span>
+          </div>
+          <div class="truck-row">
+            <span class="cell-label">Velocidad</span>
+            <span class="mono"><span id="truck-speed">0</span> km/h</span>
+          </div>
+          <div class="progress-wrap">
+            <div class="progress-meta">
+              <span class="cell-label">Avance de ruta</span>
+              <span class="mono"><span id="progress-pct">0</span>%</span>
+            </div>
+            <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Bloque: Paradas (scrollable) -->
+      <section class="block block-stops" data-collapsed="false" id="block-stops">
+        <button class="block-header" type="button" data-toggle="block-stops">
+          <span class="block-label">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+            Paradas
+          </span>
+          <span class="stops-counter"><span id="stops-done">0</span>/<span id="stops-total">12</span></span>
+        </button>
+        <ul class="stops-list" id="stops-list" role="list"></ul>
+      </section>
+
+      <!-- Footer-action: Iniciar Simulación -->
+      <div class="sidebar-action">
+        <button id="btn-sim" class="btn-primary" type="button">
+          <svg id="btn-sim-icon" viewBox="0 0 24 24" fill="currentColor" stroke="none"><polygon points="6,4 20,12 6,20"/></svg>
+          <span id="btn-sim-label">Iniciar Simulación</span>
+        </button>
+      </div>
+
+    </aside>
+
+    <!-- ====== MAP ====== -->
+    <section class="map-wrap">
+      <div id="map" aria-label="Mapa de ruta de Durango"></div>
+      <!-- Botón flotante Reportar Incidente -->
+      <button id="btn-report" class="btn-report-float" type="button" title="Reportar incidente de recolección">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
+        Reportar
+      </button>
+
+      <!-- Banner modo selección de parada -->
+      <div id="pin-banner" class="pin-banner" style="display:none" aria-live="polite">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+        <span>Haz clic en el mapa donde está tu casa</span>
+        <button id="pin-cancel" type="button">Cancelar</button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ============================================================
+       FOOTER HUD
+       ============================================================ -->
+  <footer class="hud">
+    <span class="hud-item">
+      <span class="hud-dot"></span>
+      Última actualización: <span class="mono" id="hud-update">hace 30s</span>
+    </span>
+    <span class="hud-sep">|</span>
+    <span class="hud-item">Paradas completadas: <span class="mono"><span id="hud-done">0</span> / <span id="hud-total">12</span></span></span>
+    <span class="hud-sep">|</span>
+    <span class="hud-item">ETA: <span class="mono" id="hud-eta">14:35 hrs</span></span>
+    <span class="hud-sep hud-sep-eco">|</span>
+    <span class="hud-item hud-eco-item">
+      <svg class="hud-eco-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10z"/>
+        <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>
+      </svg>
+      CO₂ evitado: <span class="mono" id="hud-co2">5.60 kg</span>
+    </span>
+    <span class="hud-sep">|</span>
+    <span class="hud-item hud-copy">© 2026 EcoRuta Alert — Durango, México</span>
+  </footer>
+
+  <!-- ============================================================
+       PANEL DE SUSTENTABILIDAD (modal dedicado)
+       ============================================================ -->
+  <div class="sust-modal" id="sust-modal" aria-hidden="true">
+    <div class="sust-shell" role="dialog" aria-modal="true">
+      <header class="sust-head">
+        <div class="sust-head-left">
+          <div class="sust-eyebrow">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10z"/>
+              <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>
+            </svg>
+            Panel de Sustentabilidad
+          </div>
+          <h2 class="sust-title">Impacto Ambiental · EcoRuta Alert</h2>
+          <p class="sust-subtitle-tag">Guadalupe Victoria, Durango · Categoría: Sustentabilidad y Cambio Climático</p>
+        </div>
+        <button class="sust-close" id="sust-close" aria-label="Cerrar panel de sustentabilidad">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </header>
+      <div class="sust-body" id="sust-body"></div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       MI PARADA — modal localizador de punto de recolección
+       ============================================================ -->
+  <div class="parada-modal" id="parada-modal" aria-hidden="true">
+    <div class="parada-shell" role="dialog" aria-modal="true" aria-labelledby="parada-title">
+      <header class="parada-head">
+        <div class="parada-head-left">
+          <div class="parada-eyebrow">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="10" r="3"/><path d="M12 2a8 8 0 0 0-8 8c0 6 8 12 8 12s8-6 8-12a8 8 0 0 0-8-8z"/></svg>
+            Localizador de Recolección
+          </div>
+          <h2 class="parada-title" id="parada-title">¿Cuándo pasa el camión por mi casa?</h2>
+          <p class="parada-subtitle">Ingresa tu dirección o usa tu ubicación actual</p>
+        </div>
+        <button class="parada-close" id="parada-close" aria-label="Cerrar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </header>
+      <div class="parada-body">
+        <div class="parada-search-area">
+          <div class="parada-input-wrap">
+            <svg class="parada-input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="parada-input" class="parada-input"
+              placeholder="Ej. Calle Amapola, Fracc. Las Flores"
+              autocomplete="off" />
+            <button id="parada-buscar" class="parada-btn-buscar" type="button">Buscar</button>
+          </div>
+          <div class="parada-divider"><span>o</span></div>
+          <button id="parada-gps" class="parada-btn-gps" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+            Usar mi ubicación actual
+          </button>
+          <div class="parada-divider"><span>o</span></div>
+          <button id="parada-pin" class="parada-btn-gps parada-btn-pin" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+            Señalar mi casa en el mapa
+          </button>
+        </div>
+        <div id="parada-status" class="parada-status" style="display:none"></div>
+        <div id="parada-result" class="parada-result" style="display:none"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       REPORTE CIUDADANO — modal
+       ============================================================ -->
+  <div class="report-modal" id="report-modal" aria-hidden="true">
+    <div class="report-shell" role="dialog" aria-modal="true" aria-labelledby="report-title">
+      <header class="report-head">
+        <div class="report-head-left">
+          <div class="report-eyebrow">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
+            Reporte Ciudadano
+          </div>
+          <h2 class="report-title" id="report-title">Reportar incidente de recolección</h2>
+        </div>
+        <button class="report-close" id="report-close" aria-label="Cerrar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </header>
+      <div class="report-body">
+        <div class="report-field">
+          <label class="report-label" for="report-type">Tipo de incidente</label>
+          <select id="report-type" class="report-select">
+            <option value="">Selecciona una opción…</option>
+            <option value="no-paso">El camión no pasó</option>
+            <option value="tarde">El camión llegó tarde</option>
+            <option value="antes">Pasó antes del horario</option>
+            <option value="derrame">Derrame de residuos</option>
+            <option value="otro">Otro</option>
+          </select>
+        </div>
+        <div class="report-field">
+          <label class="report-label" for="report-zona">Tu zona o colonia <span class="report-opt">(opcional)</span></label>
+          <input type="text" id="report-zona" class="report-input" placeholder="Ej. Fracc. Las Flores" autocomplete="off"/>
+        </div>
+        <div class="report-field">
+          <label class="report-label" for="report-comment">Comentario <span class="report-opt">(opcional)</span></label>
+          <textarea id="report-comment" class="report-textarea" rows="3" placeholder="Describe brevemente lo que ocurrió…"></textarea>
+        </div>
+        <button id="report-submit" class="report-btn-submit" type="button">Enviar reporte</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast de confirmación -->
+  <div id="report-toast" class="report-toast" aria-live="assertive" style="display:none">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+    Reporte registrado — visible en el Panel Admin
+  </div>
+
+  <!-- Admin modal -->
+  <div class="admin-modal" id="admin-modal" aria-hidden="true">
+    <div class="admin-shell" role="dialog" aria-modal="true">
+      <header class="admin-head">
+        <div>
+          <div class="admin-eyebrow">Panel de Administración</div>
+          <h2 class="admin-title">Operación · Guadalupe Victoria</h2>
+        </div>
+        <button class="admin-close" id="admin-close" aria-label="Cerrar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </header>
+      <div class="admin-body" id="admin-body"></div>
+    </div>
+  </div>
+
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <!-- Chart.js — gráficas del panel de sustentabilidad -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" crossorigin="anonymous"></script>
+  <!-- App -->
+  <script src="app.js"></script>
+</body>
+</html>
